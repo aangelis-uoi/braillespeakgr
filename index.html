@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="theme-color" content="#2E4057">
+  <meta name="ngrok-skip-browser-warning" content="true">
+  <title>BrailleSpeakGR</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #1a1a2e; color: #eee; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px 16px; }
+    header { text-align: center; margin-bottom: 24px; }
+    header h1 { font-size: 1.6rem; color: #7ec8e3; letter-spacing: 1px; }
+    header p { font-size: 0.85rem; color: #aaa; margin-top: 4px; }
+    #camera-container { width: 100%; max-width: 420px; border-radius: 16px; overflow: hidden; border: 2px solid #7ec8e3; background: #000; position: relative; aspect-ratio: 4/3; }
+    #video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    #canvas { display: none; }
+    #guidance-overlay { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.6); color: #7ec8e3; font-size: 0.9rem; text-align: center; padding: 8px; }
+    #btn-capture { margin-top: 20px; width: 90px; height: 90px; border-radius: 50%; background: #7ec8e3; border: 4px solid #fff; color: #1a1a2e; font-size: 2rem; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(126,200,227,0.4); -webkit-tap-highlight-color: transparent; }
+    #btn-capture:active { transform: scale(0.93); background: #5bb3d0; }
+    #btn-capture:disabled { background: #555; border-color: #666; cursor: not-allowed; }
+    #status { margin-top: 16px; font-size: 0.9rem; color: #aaa; text-align: center; min-height: 22px; }
+    #status.processing { color: #f0c040; }
+    #status.success { color: #6bdb8f; }
+    #status.error { color: #f07070; }
+    #result-card { display: none; width: 100%; max-width: 420px; background: #16213e; border-radius: 16px; padding: 18px; margin-top: 20px; border: 1px solid #2e4057; }
+    .result-section { margin-bottom: 14px; }
+    .result-label { font-size: 0.72rem; color: #7ec8e3; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+    .result-text { font-size: 1rem; line-height: 1.5; color: #eee; background: #0f1626; border-radius: 8px; padding: 10px 12px; word-break: break-word; }
+    .braille-text { font-size: 1.4rem; letter-spacing: 3px; color: #f0c040; }
+    #audio-player { width: 100%; margin-top: 6px; border-radius: 8px; }
+    #timing-info { font-size: 0.75rem; color: #666; text-align: center; margin-top: 10px; }
+    #btn-retry { display: none; margin-top: 16px; padding: 12px 28px; border-radius: 24px; background: transparent; border: 2px solid #7ec8e3; color: #7ec8e3; font-size: 0.95rem; cursor: pointer; }
+    .spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid #555; border-top-color: #7ec8e3; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 6px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    /* v2: text <-> Braille cross-highlighting */
+    .linked { white-space: pre-wrap; }
+    .ch, .cell { cursor: pointer; border-radius: 3px; }
+    .ch.hl { background: #f0c040; color: #1a1a2e; }
+    .cell.hl { background: #7ec8e3; color: #1a1a2e; }
+  </style>
+</head>
+<body>
+  <script>
+    // Bypass ngrok browser warning automatically
+    if (window.location.hostname.includes('ngrok') && 
+        document.cookie.indexOf('ngrok-skip-browser-warning') === -1) {
+      document.cookie = 'ngrok-skip-browser-warning=true; path=/';
+      window.location.reload();
+    }
+  </script>
+  <header>
+    <h1>⠃ BrailleSpeakGR</h1>
+    <p>Φωτογράφισε ελληνικό κείμενο — άκουσέ το αμέσως</p>
+  </header>
+  <div id="camera-container">
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="canvas"></canvas>
+    <div id="guidance-overlay">Στρέψε την κάμερα στο κείμενο</div>
+  </div>
+  <button id="btn-capture" aria-label="Φωτογράφισε κείμενο">📷</button>
+  <div id="status">Έτοιμο</div>
+  <div id="result-card">
+    <div class="result-section">
+      <div class="result-label">Αναγνωρίστηκε κείμενο</div>
+      <div class="result-text" id="greek-text"></div>
+    </div>
+    <div class="result-section">
+      <div class="result-label">Braille Unicode</div>
+      <div class="result-text braille-text" id="braille-text"></div>
+    </div>
+    <div class="result-section">
+      <div class="result-label">Ακρόαση</div>
+      <audio id="audio-player" controls></audio>
+    </div>
+    <div id="timing-info"></div>
+    <a id="save-img" style="display:none; text-align:center; margin-top:10px; color:#7ec8e3; font-size:0.9rem;"></a>
+  </div>
+  <button id="btn-retry">🔄 Νέα Φωτογραφία</button>
+
+  <footer style="margin-top:32px;text-align:center;font-size:0.72rem;color:#555;line-height:1.8;padding-bottom:24px;">
+    <div style="color:#7ec8e3;font-weight:bold;font-size:0.78rem;">Developed by Alexandros Angelis</div>
+    <div>Department of Informatics &amp; Telecommunications</div>
+    <div>University of Ioannina</div>
+    <div style="font-size:0.65rem;color:#444;margin-top:2px;">ORCID: 0000-0003-2607-4844</div>
+  </footer>
+
+  <script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const btnCapture = document.getElementById('btn-capture');
+    const btnRetry = document.getElementById('btn-retry');
+    const statusEl = document.getElementById('status');
+    const guidanceEl = document.getElementById('guidance-overlay');
+    const resultCard = document.getElementById('result-card');
+    const greekTextEl = document.getElementById('greek-text');
+    const brailleEl = document.getElementById('braille-text');
+    const audioPlayer = document.getElementById('audio-player');
+    const timingEl = document.getElementById('timing-info');
+    const saveImgEl = document.getElementById('save-img');
+    const DEBUG_SAVE = new URLSearchParams(location.search).has('debug');   // ?debug=1 : link to save the captured frame (for the measurements)
+    let saveUrl = null;
+
+    // FIX: Stop speech synthesis before playing TTS audio to prevent double audio
+    function speak(text) {
+      if (!window.speechSynthesis) return;
+      window.speechSynthesis.cancel();
+      // Only speak guidance when audio player is NOT playing
+      if (!audioPlayer.src || audioPlayer.paused) {
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.lang = 'el-GR';
+        utt.rate = 0.95;
+        window.speechSynthesis.speak(utt);
+      }
+    }
+
+    // FIX: Stop speech synthesis when TTS audio starts playing
+    audioPlayer.addEventListener('play', () => {
+      window.speechSynthesis && window.speechSynthesis.cancel();
+    });
+
+    // v2: render text and Braille as spans; tapping one highlights the other,
+    // using the position map (char_cells: char -> cells, cell_chars: cell -> chars).
+    function renderLinked(d) {
+      greekTextEl.textContent = '';
+      brailleEl.textContent = '';
+      if (!d.cells || !d.char_cells || !d.cell_chars) {      // older server response
+        greekTextEl.textContent = d.greek_text;
+        brailleEl.textContent = d.braille;
+        return;
+      }
+      greekTextEl.classList.add('linked');
+      brailleEl.classList.add('linked');
+      const chars = Array.from(d.greek_text);
+      const chSpans = chars.map((c, j) => {
+        const s = document.createElement('span');
+        s.className = 'ch'; s.dataset.j = j; s.textContent = c;
+        greekTextEl.appendChild(s); return s;
+      });
+      const cellSpans = d.cells.map((c, k) => {
+        const s = document.createElement('span');
+        s.className = 'cell'; s.dataset.k = k; s.textContent = c;
+        brailleEl.appendChild(s); return s;
+      });
+      function clear() {
+        chSpans.forEach(x => x.classList.remove('hl'));
+        cellSpans.forEach(x => x.classList.remove('hl'));
+      }
+      function showChars(a, b) { for (let j = a; j < b; j++) chSpans[j] && chSpans[j].classList.add('hl'); }
+      function showCells(a, b) { for (let k = a; k <= b; k++) cellSpans[k] && cellSpans[k].classList.add('hl'); }
+      greekTextEl.onclick = ev => {
+        const t = ev.target.closest('.ch'); if (!t) return;
+        clear();
+        const cc = d.char_cells[+t.dataset.j]; if (!cc) return;
+        showCells(cc[0], cc[1]);
+        const seg = d.cell_chars[cc[1]]; if (seg) showChars(seg[0], seg[1]);
+      };
+      brailleEl.onclick = ev => {
+        const t = ev.target.closest('.cell'); if (!t) return;
+        clear();
+        const seg = d.cell_chars[+t.dataset.k]; if (!seg) return;
+        showChars(seg[0], seg[1]);
+        const cc = d.char_cells[seg[0]]; if (cc) showCells(cc[0], cc[1]);
+      };
+    }
+
+    function setStatus(msg, type = '') {
+      statusEl.innerHTML = msg;
+      statusEl.className = type;
+    }
+
+    async function initCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 960 } }
+        });
+        video.srcObject = stream;
+        speak('Έτοιμο. Στρέψε την κάμερα στο κείμενο και πάτησε το κουμπί.');
+        setStatus('Έτοιμο');
+      } catch (err) {
+        setStatus('Δεν βρέθηκε κάμερα: ' + err.message, 'error');
+        guidanceEl.textContent = '⚠ Δεν επιτράπηκε πρόσβαση στην κάμερα';
+      }
+    }
+
+    function captureFrame() {
+      canvas.width = video.videoWidth || 1280;
+      canvas.height = video.videoHeight || 960;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', IMG_QUALITY));
+    }
+
+    // v2.1: text and Braille are shown first; the speech is requested in chunks (short first chunk),
+    // each chunk is played as soon as it has arrived.
+    const IMG_QUALITY = 0.6;    // JPEG quality of the uploaded frame (was 0.92): about half the bytes, the upload dominates the waiting time
+    // Upload with progress (fetch cannot report the upload): the person sees the percentage and the time of the upload.
+    function postImage(url, formData, onProgress) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', url);
+        xhr.responseType = 'text';
+        let upDone = null;
+        xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+        xhr.upload.onload = () => { upDone = performance.now(); onProgress(1); };
+        xhr.onload = () => {
+          try { resolve({ data: JSON.parse(xhr.responseText), upDone }); }
+          catch (e) { reject(new Error('Μη έγκυρη απάντηση από τον server')); }
+        };
+        xhr.onerror = () => reject(new Error('σφάλμα δικτύου'));
+        xhr.ontimeout = () => reject(new Error('λήξη χρόνου'));
+        xhr.timeout = 120000;
+        xhr.send(formData);
+      });
+    }
+    let currentRun = 0;
+    // Stops everything that is playing or queued, at once: ends the queue, silences the element (muted works
+    // even where pause() is slow), pauses, and removes the source so that the media element is reset.
+    function stopAudio() {
+      currentRun += 1;
+      audioPlayer.onended = null;
+      window.speechSynthesis && window.speechSynthesis.cancel();
+      try { audioPlayer.muted = true; audioPlayer.pause(); } catch (e) {}
+      audioPlayer.removeAttribute('src');
+      try { audioPlayer.load(); } catch (e) {}
+    }
+    function playChunks(chunks, run, t0) {
+      const urls = []; let playing = -1; let waiting = false;
+      function playNext() {
+        const i = playing + 1;
+        if (i >= chunks.length) { guidanceEl.textContent = '✓ Ολοκληρώθηκε'; return; }
+        if (!urls[i]) { waiting = true; return; }
+        waiting = false; playing = i;
+        audioPlayer.muted = false; audioPlayer.src = urls[i]; audioPlayer.load(); audioPlayer.play().catch(() => {});
+        guidanceEl.textContent = `🔊 Ήχος ${i + 1}/${chunks.length}`;
+      }
+      audioPlayer.onended = () => { if (run === currentRun) playNext(); };
+      (async () => {
+        for (let i = 0; i < chunks.length; i++) {
+          if (run !== currentRun) return;
+          let d;
+          try {
+            const r = await fetch('/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                              body: JSON.stringify({ text: chunks[i] }) });
+            d = await r.json();
+          } catch (e) { d = { success: false, error: e.message }; }
+          if (run !== currentRun) return;
+          if (!d.success) { guidanceEl.textContent = '⚠ Σφάλμα ήχου: ' + d.error; return; }
+          urls[i] = 'data:audio/mp3;base64,' + d.audio_b64;
+          if (i === 0) timingEl.textContent += ` | Πρώτος ήχος: ${((performance.now() - t0) / 1000).toFixed(2)}s`;
+          if (i === 0 || waiting) playNext();
+        }
+      })();
+    }
+
+    async function processImage() {
+      cancelCountdown(); stopAudio(); const run = currentRun; const t0 = performance.now();
+      saveImgEl.style.display = 'none';
+      btnCapture.disabled = true;
+      btnRetry.style.display = 'none';
+      resultCard.style.display = 'none';
+      window.speechSynthesis && window.speechSynthesis.cancel();
+      setStatus('<span class="spinner"></span> Φωτογραφίζω...', 'processing');
+      guidanceEl.textContent = '📷 Λήψη εικόνας...';
+
+      try {
+        const blob = await captureFrame();
+        const sizeKB = Math.round(blob.size / 1024);
+        if (DEBUG_SAVE) {
+          if (saveUrl) URL.revokeObjectURL(saveUrl);
+          saveUrl = URL.createObjectURL(blob);
+          saveImgEl.href = saveUrl;
+          saveImgEl.download = 'capture_' + new Date().toISOString().replace(/[:.]/g, '-') + '.jpg';
+          saveImgEl.textContent = `⬇ Αποθήκευση της εικόνας που στάλθηκε (${sizeKB} KB)`;
+          saveImgEl.style.display = 'block';
+        }
+        setStatus(`<span class="spinner"></span> Ανεβάζω την εικόνα (${sizeKB} KB)...`, 'processing');
+        guidanceEl.textContent = '⬆ Ανέβασμα εικόνας...';
+        const tUp0 = performance.now();
+
+        const formData = new FormData();
+        formData.append('image', blob, 'capture.jpg');
+        let ocrShown = false;
+        const { data, upDone } = await postImage('/process?audio=0', formData, f => {
+          if (f >= 1) {
+            if (!ocrShown) { ocrShown = true;
+              setStatus('<span class="spinner"></span> Αναγνώριση κειμένου (OCR)...', 'processing');
+              guidanceEl.textContent = '🔍 OCR σε εξέλιξη...'; }
+          } else {
+            guidanceEl.textContent = `⬆ Ανέβασμα εικόνας ${Math.round(f * 100)}%`;
+          }
+        });
+
+        if (!data.success) {
+          setStatus('Σφάλμα: ' + data.error, 'error');
+          guidanceEl.textContent = '⚠ ' + data.error;
+          btnRetry.style.display = 'block';
+          btnCapture.disabled = false;
+          return;
+        }
+
+        renderLinked(data);
+
+        window.speechSynthesis && window.speechSynthesis.cancel();
+        const t = data.timing;
+        timingEl.textContent = `Εικόνα: ${sizeKB} KB | Ανέβασμα: ${upDone ? ((upDone - tUp0) / 1000).toFixed(1) : '?'}s | OCR: ${t.ocr_seconds}s | Braille: ${t.braille_ms}ms | Κείμενο: ${((performance.now() - t0) / 1000).toFixed(2)}s`;
+        resultCard.style.display = 'block';
+        btnRetry.style.display = 'block';
+        setStatus(`✓ Βρέθηκαν ${data.cell_count} κελιά Braille`, 'success');
+        guidanceEl.textContent = '🔊 Φορτώνει ο ήχος…';
+        playChunks(data.speech_chunks || [data.greek_text], run, t0);
+
+      } catch (err) {
+        setStatus('Σφάλμα σύνδεσης: ' + err.message, 'error');
+        guidanceEl.textContent = '⚠ Σφάλμα σύνδεσης';
+        btnRetry.style.display = 'block';
+      }
+      btnCapture.disabled = false;
+    }
+
+    // "New photo": stop the speech, give a short countdown with beeps to aim the camera, then capture and run the OCR.
+    // The round button still captures at once (and cancels a running countdown).
+    const COUNTDOWN_STEP_MS = 1000;
+    let countdownId = 0;
+    function beepUrl(freq, ms) {
+      const sr = 22050, n = Math.floor(sr * ms / 1000), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+      const w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+      w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true);
+      v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
+      v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+      for (let i = 0; i < n; i++) {
+        const env = Math.min(1, i / 200, (n - i) / 200);                 // short fade in and out (no clicks)
+        v.setInt16(44 + i * 2, Math.round(Math.sin(2 * Math.PI * freq * i / sr) * 0.6 * env * 32767), true);
+      }
+      return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    }
+    const BEEP_SHORT = beepUrl(880, 120), BEEP_GO = beepUrl(1320, 350);
+    function playBeep(url) {                      // the same audio element as the speech (it is already unlocked by the person's taps)
+      audioPlayer.muted = false; audioPlayer.src = url; audioPlayer.load(); audioPlayer.play().catch(() => {});
+    }
+    function cancelCountdown() { countdownId += 1; }
+    function startCountdown() {
+      cancelCountdown(); const my = countdownId;
+      [3, 2, 1].forEach((k, i) => setTimeout(() => {
+        if (my !== countdownId) return;
+        guidanceEl.textContent = `📷 Στρέψε την κάμερα στο κείμενο — λήψη σε ${k}…`;
+        playBeep(BEEP_SHORT);
+      }, i * COUNTDOWN_STEP_MS));
+      setTimeout(() => {
+        if (my !== countdownId) return;
+        processImage();                 // stops the audio first, so the beep must come after it
+        playBeep(BEEP_GO);
+      }, 3 * COUNTDOWN_STEP_MS);
+    }
+
+    btnCapture.addEventListener('click', () => { cancelCountdown(); processImage(); });
+    btnRetry.addEventListener('click', () => {
+      stopAudio();
+      resultCard.style.display = 'none';
+      btnRetry.style.display = 'none';
+      setStatus('Έτοιμο', '');
+      startCountdown();
+    });
+
+    initCamera();
+  </script>
+</body>
+</html>
