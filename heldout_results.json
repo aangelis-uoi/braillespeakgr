@@ -1,0 +1,53 @@
+{
+ "seed": 20261201,
+ "rate": 0.06,
+ "verses": 15687,
+ "characters": 674886,
+ "edits": 318784,
+ "output_unchanged": 232554,
+ "output_changed": 86230,
+ "cells_changed": 86230,
+ "map_only_changed": 0,
+ "certified": 221886,
+ "by_rule": {
+  "L1": 111933,
+  "P2": 107336,
+  "P2'": 2617
+ },
+ "false_certifications": 0,
+ "coverage_of_unchanged": 0.9541267834567455,
+ "by_family": {
+  "F1": {
+   "n": 268542,
+   "output_unchanged": 228253,
+   "certified": 219269,
+   "coverage_of_unchanged": 0.9606401668324184,
+   "false_certifications": 0
+  },
+  "F2": {
+   "n": 31861,
+   "output_unchanged": 1684,
+   "certified": 0,
+   "coverage_of_unchanged": 0.0,
+   "false_certifications": 0
+  },
+  "F3": {
+   "n": 12942,
+   "output_unchanged": 0,
+   "certified": 0,
+   "coverage_of_unchanged": null,
+   "false_certifications": 0
+  },
+  "F4": {
+   "n": 5439,
+   "output_unchanged": 2617,
+   "certified": 2617,
+   "coverage_of_unchanged": 1.0,
+   "false_certifications": 0
+  }
+ },
+ "time_certificate_us": 3.701551941135395,
+ "time_rescan_verse_us": 52.53582200000011,
+ "time_rescan_page2000_us": 2696.0154966666514,
+ "page_chars": 2024
+}

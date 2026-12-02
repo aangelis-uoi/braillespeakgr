@@ -1,0 +1,205 @@
+{
+ "n_train": 154247,
+ "n_test_heldout": 164537,
+ "n_real": 46,
+ "train_positive_rate": 0.27256932063508527,
+ "Logistic regression (generic)": {
+  "heldout": {
+   "tp": 24740,
+   "fp": 4518,
+   "fn_false_safe": 19447,
+   "tn": 115832,
+   "precision": 0.8455806958780504,
+   "recall": 0.5598931812524045,
+   "f1": 0.673701409217782,
+   "accuracy": 0.854348869859059
+  },
+  "real46": {
+   "tp": 1,
+   "fp": 7,
+   "fn_false_safe": 2,
+   "tn": 36,
+   "precision": 0.125,
+   "recall": 0.3333333333333333,
+   "f1": 0.18181818181818182,
+   "accuracy": 0.8043478260869565
+  }
+ },
+ "Decision tree (generic)": {
+  "heldout": {
+   "tp": 24740,
+   "fp": 4492,
+   "fn_false_safe": 19447,
+   "tn": 115858,
+   "precision": 0.8463327859879584,
+   "recall": 0.5598931812524045,
+   "f1": 0.6739399882864108,
+   "accuracy": 0.8545068890279998
+  },
+  "real46": {
+   "tp": 1,
+   "fp": 7,
+   "fn_false_safe": 2,
+   "tn": 36,
+   "precision": 0.125,
+   "recall": 0.3333333333333333,
+   "f1": 0.18181818181818182,
+   "accuracy": 0.8043478260869565
+  }
+ },
+ "Random forest (generic)": {
+  "heldout": {
+   "tp": 24740,
+   "fp": 4492,
+   "fn_false_safe": 19447,
+   "tn": 115858,
+   "precision": 0.8463327859879584,
+   "recall": 0.5598931812524045,
+   "f1": 0.6739399882864108,
+   "accuracy": 0.8545068890279998
+  },
+  "real46": {
+   "tp": 1,
+   "fp": 7,
+   "fn_false_safe": 2,
+   "tn": 36,
+   "precision": 0.125,
+   "recall": 0.3333333333333333,
+   "f1": 0.18181818181818182,
+   "accuracy": 0.8043478260869565
+  }
+ },
+ "Gradient boosting (generic)": {
+  "heldout": {
+   "tp": 24740,
+   "fp": 4492,
+   "fn_false_safe": 19447,
+   "tn": 115858,
+   "precision": 0.8463327859879584,
+   "recall": 0.5598931812524045,
+   "f1": 0.6739399882864108,
+   "accuracy": 0.8545068890279998
+  },
+  "real46": {
+   "tp": 1,
+   "fp": 7,
+   "fn_false_safe": 2,
+   "tn": 36,
+   "precision": 0.125,
+   "recall": 0.3333333333333333,
+   "f1": 0.18181818181818182,
+   "accuracy": 0.8043478260869565
+  }
+ },
+ "Logistic regression (rich)": {
+  "heldout": {
+   "tp": 42882,
+   "fp": 25856,
+   "fn_false_safe": 1305,
+   "tn": 94494,
+   "precision": 0.6238470714888417,
+   "recall": 0.9704664267771064,
+   "f1": 0.7594775293336286,
+   "accuracy": 0.8349246674000377
+  },
+  "real46": {
+   "tp": 1,
+   "fp": 0,
+   "fn_false_safe": 2,
+   "tn": 43,
+   "precision": 1.0,
+   "recall": 0.3333333333333333,
+   "f1": 0.5,
+   "accuracy": 0.9565217391304348
+  }
+ },
+ "Decision tree (rich)": {
+  "heldout": {
+   "tp": 43750,
+   "fp": 26266,
+   "fn_false_safe": 437,
+   "tn": 94084,
+   "precision": 0.6248571755027422,
+   "recall": 0.9901102134111843,
+   "f1": 0.7661795224293583,
+   "accuracy": 0.837708235837532
+  },
+  "real46": {
+   "tp": 2,
+   "fp": 0,
+   "fn_false_safe": 1,
+   "tn": 43,
+   "precision": 1.0,
+   "recall": 0.6666666666666666,
+   "f1": 0.8,
+   "accuracy": 0.9782608695652174
+  }
+ },
+ "Random forest (rich)": {
+  "heldout": {
+   "tp": 43751,
+   "fp": 26266,
+   "fn_false_safe": 436,
+   "tn": 94084,
+   "precision": 0.6248625333847494,
+   "recall": 0.9901328445017765,
+   "f1": 0.7661903260831493,
+   "accuracy": 0.8377143134978758
+  },
+  "real46": {
+   "tp": 2,
+   "fp": 0,
+   "fn_false_safe": 1,
+   "tn": 43,
+   "precision": 1.0,
+   "recall": 0.6666666666666666,
+   "f1": 0.8,
+   "accuracy": 0.9782608695652174
+  }
+ },
+ "Gradient boosting (rich)": {
+  "heldout": {
+   "tp": 43749,
+   "fp": 26499,
+   "fn_false_safe": 438,
+   "tn": 93851,
+   "precision": 0.6227792962077212,
+   "recall": 0.990087582320592,
+   "f1": 0.7646087298466379,
+   "accuracy": 0.8362860633170655
+  },
+  "real46": {
+   "tp": 2,
+   "fp": 0,
+   "fn_false_safe": 1,
+   "tn": 43,
+   "precision": 1.0,
+   "recall": 0.6666666666666666,
+   "f1": 0.8,
+   "accuracy": 0.9782608695652174
+  }
+ },
+ "Algorithm 2": {
+  "heldout": {
+   "tp": 44187,
+   "fp": 5480,
+   "fn_false_safe": 0,
+   "tn": 114870,
+   "precision": 0.8896651700324159,
+   "recall": 1.0,
+   "f1": 0.9416114390436209,
+   "accuracy": 0.9666944213155704
+  },
+  "real46": {
+   "tp": 3,
+   "fp": 0,
+   "fn_false_safe": 0,
+   "tn": 43,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0
+  }
+ },
+ "best_rich_on_real": "Decision tree (rich)"
+}

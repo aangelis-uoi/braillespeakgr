@@ -1,0 +1,28 @@
+{
+ "certified": 221886,
+ "unchanged": 232554,
+ "coverage": 0.9541267834567455,
+ "coverage_ci": [
+  0.9532686624081862,
+  0.9549735628065515
+ ],
+ "false_cert": 0,
+ "certified_n": 221886,
+ "false_cert_rate_upper95": 1.66249731405679e-05,
+ "heldout_test_n": 164537,
+ "heldout_positives": 44187,
+ "a2_false_safe": 0,
+ "rf_false_safe": 436,
+ "rf_false_safe_rate": 0.00986715549822346,
+ "rf_false_safe_ci": [
+  0.008966553645233142,
+  0.010833002869031345
+ ],
+ "a2_accuracy": 0.9666944213155704,
+ "rf_accuracy": 0.8377143134978758,
+ "mcnemar_b_a2_only": 22338,
+ "mcnemar_c_rf_only": 1116,
+ "mcnemar_p": 0.0,
+ "speedup_verse": 14.192917683031496,
+ "speedup_page": 728.3473363444657
+}
